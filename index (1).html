@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CrowdTrack — Know Before You Go</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --teal:        #0D9488;
+      --teal-light:  #14B8A6;
+      --teal-dark:   #0F766E;
+      --teal-faint:  #F0FDFA;
+      --teal-mid:    #CCFBF1;
+      --charcoal:    #1E293B;
+      --slate:       #475569;
+      --muted:       #94A3B8;
+      --white:       #FFFFFF;
+      --off-white:   #F8FAFC;
+      --border:      #E2E8F0;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--white);
+      color: var(--charcoal);
+      overflow-x: hidden;
+    }
+
+    /* ── MODAL OVERLAY ── */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(15,23,42,0.6);
+      backdrop-filter: blur(6px);
+      align-items: center; justify-content: center;
+      padding: 1rem;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: white;
+      border-radius: 20px;
+      padding: 2.5rem;
+      width: 100%; max-width: 440px;
+      position: relative;
+      box-shadow: 0 32px 80px rgba(15,23,42,0.2);
+      animation: modalIn .3s ease;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.94) translateY(12px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-close {
+      position: absolute; top: 1.2rem; right: 1.2rem;
+      width: 32px; height: 32px; border-radius: 8px;
+      background: var(--off-white); border: 1px solid var(--border);
+      cursor: pointer; font-size: 1rem; color: var(--slate);
+      display: flex; align-items: center; justify-content: center;
+      transition: background .2s;
+    }
+    .modal-close:hover { background: var(--border); }
+    .modal h3 {
+      font-family: 'Fraunces', serif;
+      font-size: 1.6rem; font-weight: 600;
+      letter-spacing: -0.02em; margin-bottom: 0.4rem;
+    }
+    .modal p { font-size: 0.88rem; color: var(--slate); margin-bottom: 1.6rem; line-height: 1.6; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label {
+      display: block; font-size: 0.8rem; font-weight: 600;
+      color: var(--charcoal); margin-bottom: 0.4rem;
+    }
+    .form-group input {
+      width: 100%; padding: 0.7rem 1rem;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      font-family: inherit; font-size: 0.9rem; color: var(--charcoal);
+      outline: none; transition: border-color .2s;
+      background: white;
+    }
+    .form-group input:focus { border-color: var(--teal); }
+    .form-group input.error { border-color: #EF4444; }
+    .form-error { font-size: 0.75rem; color: #EF4444; margin-top: 0.3rem; display: none; }
+    .form-error.show { display: block; }
+    .modal-submit {
+      width: 100%; padding: 0.85rem;
+      background: var(--teal); color: white;
+      border: none; border-radius: 10px;
+      font-family: inherit; font-size: 1rem; font-weight: 600;
+      cursor: pointer; transition: background .2s;
+      margin-top: 0.5rem;
+    }
+    .modal-submit:hover { background: var(--teal-dark); }
+    .modal-success {
+      display: none; text-align: center; padding: 1rem 0;
+    }
+    .modal-success.show { display: block; }
+    .success-icon {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: var(--teal-mid); margin: 0 auto 1rem;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem;
+    }
+    .modal-success h4 {
+      font-family: 'Fraunces', serif; font-size: 1.4rem;
+      font-weight: 600; margin-bottom: 0.5rem;
+    }
+    .modal-success p { color: var(--slate); font-size: 0.88rem; }
+    .modal-divider {
+      display: flex; align-items: center; gap: 0.8rem;
+      margin: 1.2rem 0; color: var(--muted); font-size: 0.8rem;
+    }
+    .modal-divider::before, .modal-divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    /* ── LOGIN MODAL ── */
+    #loginModal .modal-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--teal-mid); color: var(--teal-dark);
+      border-radius: 100px; padding: 0.3rem 0.8rem;
+      font-size: 0.75rem; font-weight: 600; margin-bottom: 1rem;
+    }
+    .demo-notice {
+      background: #FEF9C3; border: 1px solid #FDE68A;
+      border-radius: 8px; padding: 0.6rem 0.9rem;
+      font-size: 0.78rem; color: #92400E; margin-bottom: 1.2rem;
+      line-height: 1.5;
+    }
+
+    /* ── DASHBOARD ── */
+    #dashboard {
+      display: none;
+      min-height: 100vh;
+      background: var(--off-white);
+    }
+    #dashboard.active { display: block; }
+
+    .dash-nav {
+      position: sticky; top: 0; z-index: 50;
+      background: white; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; height: 64px;
+    }
+    .dash-nav-left { display: flex; align-items: center; gap: 1rem; }
+    .dash-logo {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 1rem; color: var(--charcoal);
+      text-decoration: none;
+    }
+    .dash-logo .logo-icon {
+      width: 32px; height: 32px; background: var(--teal);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    }
+    .dash-logo .logo-icon svg { width: 16px; height: 16px; }
+    .dash-greeting { font-size: 0.88rem; color: var(--slate); }
+    .dash-greeting strong { color: var(--charcoal); }
+    .dash-nav-right { display: flex; align-items: center; gap: 1rem; }
+    .live-badge {
+      display: flex; align-items: center; gap: 5px;
+      background: #DCFCE7; color: #15803D;
+      border-radius: 100px; padding: 0.3rem 0.8rem;
+      font-size: 0.75rem; font-weight: 600;
+    }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #22C55E;
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .btn-logout {
+      background: var(--off-white); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.4rem 0.9rem;
+      font-family: inherit; font-size: 0.82rem; font-weight: 500;
+      color: var(--slate); cursor: pointer; transition: all .2s;
+    }
+    .btn-logout:hover { border-color: var(--teal); color: var(--teal); }
+
+    .dash-body { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+
+    .dash-summary {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .summary-card {
+      background: white; border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.2rem 1.4rem;
+    }
+    .summary-label { font-size: 0.75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .summary-val {
+      font-family: 'Fraunces', serif;
+      font-size: 2rem; font-weight: 600; line-height: 1.1;
+      color: var(--charcoal); margin-top: 0.3rem;
+    }
+    .summary-sub { font-size: 0.78rem; color: var(--slate); margin-top: 0.2rem; }
+
+    .dash-main {
+      display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem;
+    }
+
+    .dash-card {
+      background: white; border: 1px solid var(--border);
+      border-radius: 18px; padding: 1.6rem;
+    }
+    .dash-card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.4rem;
+    }
+    .dash-card-title { font-weight: 700; font-size: 1rem; }
+    .dash-card-meta { font-size: 0.78rem; color: var(--muted); }
+
+    .location-list { display: flex; flex-direction: column; gap: 1rem; }
+    .loc-row {
+      display: flex; align-items: center; gap: 1rem;
+      padding: 1rem 1.2rem;
+      background: var(--off-white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: box-shadow .2s, border-color .2s;
+    }
+    .loc-row:hover { border-color: var(--teal); box-shadow: 0 2px 12px rgba(13,148,136,0.1); }
+    .loc-emoji { font-size: 1.4rem; flex-shrink: 0; }
+    .loc-info { flex: 1; }
+    .loc-info-name { font-weight: 600; font-size: 0.9rem; }
+    .loc-info-sub { font-size: 0.78rem; color: var(--muted); margin-top: 0.1rem; }
+    .loc-bar-wrap { flex: 1.2; }
+    .loc-bar-label { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
+    .loc-bar-bg { height: 8px; background: var(--border); border-radius: 10px; overflow: hidden; }
+    .loc-bar { height: 100%; border-radius: 10px; transition: width 1.4s cubic-bezier(.4,0,.2,1); }
+    .bar-low  { background: linear-gradient(90deg, #22C55E, #4ADE80); }
+    .bar-med  { background: linear-gradient(90deg, #EAB308, #FACC15); }
+    .bar-high { background: linear-gradient(90deg, #EF4444, #F87171); }
+    .loc-badge {
+      font-size: 0.72rem; font-weight: 600;
+      padding: 3px 10px; border-radius: 20px; flex-shrink: 0;
+    }
+    .badge-low  { background: #DCFCE7; color: #15803D; }
+    .badge-med  { background: #FEF9C3; color: #A16207; }
+    .badge-high { background: #FEE2E2; color: #DC2626; }
+
+    /* Alert panel */
+    .alert-form { display: flex; flex-direction: column; gap: 0.8rem; }
+    .alert-select {
+      width: 100%; padding: 0.6rem 0.9rem;
+      border: 1.5px solid var(--border); border-radius: 9px;
+      font-family: inherit; font-size: 0.85rem; color: var(--charcoal);
+      outline: none; background: white; cursor: pointer;
+      transition: border-color .2s;
+    }
+    .alert-select:focus { border-color: var(--teal); }
+    .alert-btn {
+      width: 100%; padding: 0.7rem;
+      background: var(--teal); color: white;
+      border: none; border-radius: 9px;
+      font-family: inherit; font-size: 0.88rem; font-weight: 600;
+      cursor: pointer; transition: background .2s;
+    }
+    .alert-btn:hover { background: var(--teal-dark); }
+    .alert-list { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.6rem; }
+    .alert-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.6rem 0.8rem;
+      background: var(--teal-faint); border: 1px solid var(--teal-mid);
+      border-radius: 9px; font-size: 0.8rem;
+    }
+    .alert-item-left { display: flex; align-items: center; gap: 0.5rem; }
+    .alert-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+    .alert-remove {
+      background: none; border: none; cursor: pointer;
+      font-size: 0.8rem; color: var(--muted); transition: color .2s;
+    }
+    .alert-remove:hover { color: #EF4444; }
+
+    /* Prediction chart */
+    .prediction-bars {
+      display: flex; align-items: flex-end; gap: 6px;
+      height: 80px; margin-top: 1rem;
+    }
+    .pred-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .pred-bar {
+      width: 100%; border-radius: 6px 6px 0 0;
+      transition: height .8s ease, background .4s;
+    }
+    .pred-label { font-size: 0.65rem; color: var(--muted); }
+    .pred-now { font-size: 0.65rem; color: var(--teal); font-weight: 700; }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 5%;
+      height: 68px;
+      background: rgba(255,255,255,0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: var(--charcoal);
+    }
+    .nav-logo .logo-icon {
+      width: 34px; height: 34px;
+      background: var(--teal);
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .nav-logo .logo-icon svg { width: 18px; height: 18px; }
+    .nav-logo span { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+    .nav-links { display: flex; gap: 2rem; list-style: none; align-items: center; }
+    .nav-links a {
+      text-decoration: none;
+      font-size: 0.9rem; font-weight: 500;
+      color: var(--slate);
+      transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--teal); }
+    .nav-cta {
+      background: var(--teal);
+      color: white !important;
+      padding: 0.45rem 1.1rem;
+      border-radius: 8px;
+      font-weight: 600 !important;
+      transition: background .2s !important;
+    }
+    .nav-cta:hover { background: var(--teal-dark) !important; color: white !important; }
+    .nav-login-btn {
+      background: none; border: 1.5px solid var(--border);
+      border-radius: 8px; padding: 0.4rem 1rem;
+      font-family: inherit; font-size: 0.88rem; font-weight: 500;
+      color: var(--slate); cursor: pointer; transition: all .2s;
+    }
+    .nav-login-btn:hover { border-color: var(--teal); color: var(--teal); }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      padding: 120px 5% 80px;
+      background: var(--white);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -180px; left: 50%; transform: translateX(-50%);
+      width: 900px; height: 900px;
+      background: radial-gradient(circle, #CCFBF1 0%, transparent 70%);
+      pointer-events: none;
+      opacity: 0.55;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--teal-mid);
+      color: var(--teal-dark);
+      border-radius: 100px;
+      padding: 0.35rem 1rem;
+      font-size: 0.8rem; font-weight: 600;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      margin-bottom: 2rem;
+      animation: fadeUp .6s ease both;
+    }
+    .hero-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+    .hero h1 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(2.8rem, 6.5vw, 5rem);
+      font-weight: 600;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: var(--charcoal);
+      max-width: 800px;
+      animation: fadeUp .7s .1s ease both;
+    }
+    .hero h1 em { font-style: italic; color: var(--teal); }
+    .hero p {
+      margin-top: 1.6rem;
+      font-size: 1.15rem;
+      color: var(--slate);
+      max-width: 540px;
+      line-height: 1.7;
+      font-weight: 400;
+      animation: fadeUp .7s .2s ease both;
+    }
+    .hero-actions {
+      margin-top: 2.4rem;
+      display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+      animation: fadeUp .7s .3s ease both;
+    }
+    .btn-primary {
+      background: var(--teal);
+      color: white;
+      border: none; border-radius: 10px;
+      padding: 0.85rem 2rem;
+      font-size: 1rem; font-weight: 600;
+      cursor: pointer;
+      transition: background .2s, transform .15s, box-shadow .2s;
+      text-decoration: none;
+      box-shadow: 0 4px 20px rgba(13,148,136,0.3);
+      font-family: inherit;
+    }
+    .btn-primary:hover { background: var(--teal-dark); transform: translateY(-1px); box-shadow: 0 6px 28px rgba(13,148,136,0.4); }
+    .btn-secondary {
+      background: transparent;
+      color: var(--charcoal);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem 2rem;
+      font-size: 1rem; font-weight: 500;
+      cursor: pointer;
+      transition: border-color .2s, color .2s;
+      text-decoration: none;
+      font-family: inherit;
+    }
+    .btn-secondary:hover { border-color: var(--teal); color: var(--teal); }
+    .hero-visual {
+      margin-top: 5rem;
+      width: 100%; max-width: 740px;
+      animation: fadeUp .8s .4s ease both;
+    }
+
+    /* ── MOCK APP CARD ── */
+    .app-mockup {
+      background: var(--off-white);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 2rem;
+      box-shadow: 0 24px 64px rgba(15,23,42,0.08), 0 4px 12px rgba(15,23,42,0.04);
+      text-align: left;
+    }
+    .mockup-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.4rem;
+    }
+    .mockup-title { font-weight: 700; font-size: 1rem; }
+    .mockup-time { font-size: 0.8rem; color: var(--muted); }
+    .location-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .location-card {
+      background: white; border: 1px solid var(--border);
+      border-radius: 14px; padding: 1rem 1.1rem;
+      transition: box-shadow .2s;
+    }
+    .location-card:hover { box-shadow: 0 4px 16px rgba(13,148,136,0.12); }
+    .loc-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
+    .loc-name { font-weight: 600; font-size: 0.88rem; }
+    .loc-badge-sm {
+      font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 20px;
+    }
+    .crowd-bar-bg { height: 6px; background: var(--border); border-radius: 10px; overflow: hidden; }
+    .crowd-bar { height: 100%; border-radius: 10px; transition: width 1.2s ease; }
+    .loc-meta { margin-top: 0.5rem; font-size: 0.75rem; color: var(--muted); }
+    .tap-row {
+      display: flex; align-items: center; gap: 0.5rem;
+      margin-top: 1.2rem; padding-top: 1.2rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem; color: var(--slate);
+    }
+    .tap-pill {
+      background: var(--teal-mid); color: var(--teal-dark);
+      border-radius: 8px; padding: 0.25rem 0.7rem;
+      font-size: 0.75rem; font-weight: 600;
+    }
+
+    /* ── SECTIONS SHARED ── */
+    section { padding: 100px 5%; }
+    .section-label {
+      display: inline-block;
+      font-size: 0.78rem; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--teal); margin-bottom: 1rem;
+    }
+    .section-heading {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(1.9rem, 3.5vw, 2.8rem);
+      font-weight: 600; line-height: 1.15;
+      letter-spacing: -0.02em; color: var(--charcoal);
+    }
+    .section-sub {
+      margin-top: 0.8rem; font-size: 1rem; color: var(--slate);
+      line-height: 1.7; max-width: 520px;
+    }
+
+    /* ── PROBLEM ── */
+    .problem { background: var(--off-white); }
+    .problem-inner {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5rem;
+      align-items: center; max-width: 1100px; margin: 0 auto;
+    }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; margin-top: 2rem; }
+    .stat-card {
+      background: white; border: 1px solid var(--border);
+      border-radius: 16px; padding: 1.4rem;
+    }
+    .stat-num {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 2.6rem; font-weight: 600;
+      color: var(--teal); line-height: 1;
+    }
+    .stat-label { margin-top: 0.4rem; font-size: 0.85rem; color: var(--slate); line-height: 1.4; }
+    .problem-visual { display: flex; flex-direction: column; gap: 1rem; }
+    .scenario-card {
+      background: white; border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.1rem 1.3rem;
+      display: flex; gap: 1rem; align-items: flex-start;
+    }
+    .scenario-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; flex-shrink: 0;
+    }
+    .icon-red { background: #FEE2E2; }
+    .icon-yellow { background: #FEF9C3; }
+    .icon-green { background: #DCFCE7; }
+    .scenario-title { font-weight: 600; font-size: 0.9rem; margin-bottom: 0.2rem; }
+    .scenario-desc { font-size: 0.82rem; color: var(--slate); line-height: 1.5; }
+
+    /* ── HOW IT WORKS ── */
+    .how { background: white; }
+    .how-inner { max-width: 1000px; margin: 0 auto; }
+    .how-header { text-align: center; margin-bottom: 4rem; }
+    .steps-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem;
+      position: relative;
+    }
+    .steps-row::before {
+      content: ''; position: absolute; top: 28px; left: 15%; right: 15%;
+      height: 1.5px;
+      background: linear-gradient(to right, var(--teal-mid), var(--teal-light), var(--teal-mid));
+      z-index: 0;
+    }
+    .step-card { text-align: center; position: relative; z-index: 1; }
+    .step-num {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: var(--teal); color: white;
+      font-weight: 700; font-size: 1.1rem;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 1.2rem;
+      box-shadow: 0 0 0 8px var(--teal-mid);
+    }
+    .step-title { font-weight: 700; font-size: 1rem; margin-bottom: 0.5rem; }
+    .step-desc { font-size: 0.88rem; color: var(--slate); line-height: 1.6; }
+
+    /* ── VALUE PROPS ── */
+    .value { background: var(--off-white); }
+    .value-inner { max-width: 1100px; margin: 0 auto; }
+    .value-header { margin-bottom: 3.5rem; }
+    .value-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+    .value-card {
+      background: white; border: 1px solid var(--border);
+      border-radius: 18px; padding: 1.8rem;
+      transition: box-shadow .25s, transform .2s;
+    }
+    .value-card:hover { box-shadow: 0 8px 32px rgba(13,148,136,0.1); transform: translateY(-3px); }
+    .value-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      background: var(--teal-mid);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 1.1rem; font-size: 1.4rem;
+    }
+    .value-title { font-weight: 700; font-size: 1rem; margin-bottom: 0.5rem; }
+    .value-desc { font-size: 0.88rem; color: var(--slate); line-height: 1.65; }
+
+    /* ── BUSINESS MODEL ── */
+    .biz { background: white; }
+    .biz-inner {
+      max-width: 1100px; margin: 0 auto;
+      display: grid; grid-template-columns: 1fr 1.2fr; gap: 5rem;
+      align-items: start;
+    }
+    .revenue-list { margin-top: 2rem; display: flex; flex-direction: column; gap: 1rem; }
+    .rev-item {
+      display: flex; gap: 1rem; align-items: flex-start;
+      padding: 1rem 1.2rem;
+      background: var(--off-white); border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .rev-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: var(--teal-mid); color: var(--teal-dark);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; flex-shrink: 0;
+    }
+    .rev-title { font-weight: 600; font-size: 0.9rem; }
+    .rev-desc { font-size: 0.82rem; color: var(--slate); margin-top: 0.15rem; }
+    .scale-card {
+      background: var(--charcoal); color: white;
+      border-radius: 20px; padding: 2.2rem;
+    }
+    .scale-card .section-label { color: var(--teal-light); }
+    .scale-card .section-heading { color: white; font-size: 1.6rem; }
+    .scale-card .section-sub { color: #94A3B8; max-width: 100%; }
+    .scale-steps { margin-top: 1.8rem; display: flex; flex-direction: column; gap: 1rem; }
+    .scale-step {
+      display: flex; align-items: center; gap: 0.9rem;
+      padding: 0.7rem 0; border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .scale-step:last-child { border-bottom: none; }
+    .scale-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--teal-light); flex-shrink: 0; }
+    .scale-step span { font-size: 0.88rem; color: #CBD5E1; line-height: 1.4; }
+
+    /* ── TEAM ── */
+    .team { background: var(--off-white); }
+    .team-inner { max-width: 900px; margin: 0 auto; text-align: center; }
+    .team-header { margin-bottom: 3rem; }
+    .team-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+    .member-card {
+      background: white; border: 1px solid var(--border);
+      border-radius: 18px; padding: 1.6rem 1rem;
+      transition: box-shadow .2s, transform .2s;
+    }
+    .member-card:hover { box-shadow: 0 8px 24px rgba(13,148,136,0.1); transform: translateY(-2px); }
+    .member-avatar {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: var(--teal-mid);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; font-weight: 700; color: var(--teal-dark);
+      margin: 0 auto 0.9rem;
+      font-family: 'Fraunces', serif;
+    }
+    .member-name { font-weight: 700; font-size: 0.95rem; }
+    .member-role { font-size: 0.78rem; color: var(--teal); font-weight: 600; margin-top: 0.2rem; }
+
+    /* ── CTA ── */
+    .cta-section {
+      background: var(--charcoal);
+      padding: 100px 5%;
+      text-align: center;
+      position: relative; overflow: hidden;
+    }
+    .cta-section::before {
+      content: ''; position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(13,148,136,0.25) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .cta-section .section-label { color: var(--teal-light); }
+    .cta-section h2 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(2rem, 4vw, 3rem); font-weight: 600;
+      letter-spacing: -0.02em; color: white;
+      margin-bottom: 1rem; position: relative;
+    }
+    .cta-section p {
+      color: #94A3B8; font-size: 1rem;
+      max-width: 460px; margin: 0 auto 2.5rem;
+      line-height: 1.7; position: relative;
+    }
+    .cta-section .btn-primary { position: relative; font-size: 1rem; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--charcoal);
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding: 2.5rem 5%;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .footer-logo {
+      display: flex; align-items: center; gap: 9px;
+      color: white; text-decoration: none;
+      font-weight: 700; font-size: 1rem;
+    }
+    .footer-logo .logo-icon { background: var(--teal-dark); }
+    footer p { font-size: 0.8rem; color: #475569; }
+    .footer-team { font-size: 0.8rem; color: #475569; }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .reveal {
+      opacity: 0; transform: translateY(24px);
+      transition: opacity .6s ease, transform .6s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .problem-inner, .biz-inner { grid-template-columns: 1fr; gap: 3rem; }
+      .location-grid, .steps-row, .value-grid, .team-grid { grid-template-columns: 1fr; }
+      .stat-grid { grid-template-columns: 1fr 1fr; }
+      .steps-row::before { display: none; }
+      nav .nav-links { display: none; }
+      .dash-summary { grid-template-columns: 1fr 1fr; }
+      .dash-main { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ══════════════════════════════════════════
+       WAITLIST MODAL
+  ══════════════════════════════════════════ -->
+  <div class="modal-overlay" id="waitlistModal">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('waitlistModal')">✕</button>
+      <div id="waitlistForm">
+        <h3>Join the Waitlist</h3>
+        <p>Be the first to know when CrowdTrack launches on your campus. We'll send you an invite link.</p>
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="wl-name" placeholder="Your name" />
+          <div class="form-error" id="wl-name-err">Please enter your name.</div>
+        </div>
+        <div class="form-group">
+          <label>University Email</label>
+          <input type="email" id="wl-email" placeholder="you@university.edu" />
+          <div class="form-error" id="wl-email-err">Please enter a valid email.</div>
+        </div>
+        <div class="form-group">
+          <label>University / Campus</label>
+          <input type="text" id="wl-school" placeholder="Michigan State University" />
+          <div class="form-error" id="wl-school-err">Please enter your university.</div>
+        </div>
+        <button class="modal-submit" onclick="submitWaitlist()">Notify Me at Launch →</button>
+        <div class="modal-divider">or</div>
+        <p style="font-size:0.78rem; color:var(--muted); text-align:center;">
+          Prefer Google Forms?
+          <a href="YOUR_GOOGLE_FORM_LINK_HERE" target="_blank" rel="noopener"
+             style="color:var(--teal); font-weight:600; text-decoration:none;">
+            Fill out the form →
+          </a>
+        </p>
+      </div>
+      <div class="modal-success" id="waitlistSuccess">
+        <div class="success-icon">🎉</div>
+        <h4>You're on the list!</h4>
+        <p>We'll reach out as soon as CrowdTrack launches near you. Thanks for your interest!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       LOGIN MODAL (Demo)
+  ══════════════════════════════════════════ -->
+  <div class="modal-overlay" id="loginModal">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('loginModal')">✕</button>
+      <div class="modal-badge">🎓 Campus Student Login</div>
+      <h3>Sign In to CrowdTrack</h3>
+      <p>Use your campus email and student ID to access real-time crowd data.</p>
+      <div class="demo-notice">
+        ⚠️ <strong>Demo mode:</strong> Enter any email + 6-digit student ID to explore the dashboard. No real data is submitted.
+      </div>
+      <div class="form-group">
+        <label>Campus Email</label>
+        <input type="email" id="login-email" placeholder="you@university.edu" />
+        <div class="form-error" id="login-email-err">Please enter your campus email.</div>
+      </div>
+      <div class="form-group">
+        <label>Student ID</label>
+        <input type="text" id="login-id" placeholder="e.g. 123456" maxlength="8" />
+        <div class="form-error" id="login-id-err">Please enter your student ID (numbers only).</div>
+      </div>
+      <button class="modal-submit" onclick="submitLogin()">Sign In →</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       DASHBOARD (shown after login)
+  ══════════════════════════════════════════ -->
+  <div id="dashboard">
+    <div class="dash-nav">
+      <div class="dash-nav-left">
+        <a class="dash-logo" href="#">
+          <div class="logo-icon">
+            <svg viewBox="0 0 20 20" fill="none">
+              <circle cx="10" cy="8" r="3" fill="white"/>
+              <path d="M10 2C6.686 2 4 4.686 4 8c0 4.5 6 10 6 10s6-5.5 6-10c0-3.314-2.686-6-6-6z" stroke="white" stroke-width="1.5" fill="none"/>
+            </svg>
+          </div>
+          CrowdTrack
+        </a>
+        <span class="dash-greeting">Welcome back, <strong id="dash-user-name">Student</strong></span>
+      </div>
+      <div class="dash-nav-right">
+        <div class="live-badge"><div class="live-dot"></div> Live</div>
+        <button class="btn-logout" onclick="logout()">Sign Out</button>
+      </div>
+    </div>
+
+    <div class="dash-body">
+      <!-- Summary row -->
+      <div class="dash-summary">
+        <div class="summary-card">
+          <div class="summary-label">Campus Average</div>
+          <div class="summary-val" id="dash-avg">—</div>
+          <div class="summary-sub">occupancy right now</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Quietest Spot</div>
+          <div class="summary-val" style="font-size:1.4rem;" id="dash-quiet">—</div>
+          <div class="summary-sub" id="dash-quiet-pct">Loading…</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Busiest Spot</div>
+          <div class="summary-val" style="font-size:1.4rem;" id="dash-busy">—</div>
+          <div class="summary-sub" id="dash-busy-pct">Loading…</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Active Alerts</div>
+          <div class="summary-val" id="dash-alert-count">0</div>
+          <div class="summary-sub">notifications set</div>
+        </div>
+      </div>
+
+      <!-- Main grid -->
+      <div class="dash-main">
+        <!-- Left: location list -->
+        <div>
+          <div class="dash-card">
+            <div class="dash-card-header">
+              <span class="dash-card-title">📍 Campus Locations</span>
+              <span class="dash-card-meta" id="dash-updated">Updating…</span>
+            </div>
+            <div class="location-list" id="dash-locations"></div>
+          </div>
+
+          <!-- Peak times prediction -->
+          <div class="dash-card" style="margin-top:1.5rem;">
+            <div class="dash-card-header">
+              <span class="dash-card-title">📈 Today's Peak Forecast</span>
+              <select class="alert-select" id="pred-location" style="width:auto; padding:0.3rem 0.7rem; font-size:0.8rem;" onchange="renderPrediction()">
+                <option value="0">Main Dining Hall</option>
+                <option value="1">Campus Gym</option>
+                <option value="2">Main Library</option>
+                <option value="3">Student Union</option>
+                <option value="4">Science Building</option>
+              </select>
+            </div>
+            <div class="prediction-bars" id="pred-bars"></div>
+          </div>
+        </div>
+
+        <!-- Right sidebar -->
+        <div style="display:flex; flex-direction:column; gap:1.5rem;">
+          <!-- Alert setter -->
+          <div class="dash-card">
+            <div class="dash-card-header">
+              <span class="dash-card-title">🔔 Set an Alert</span>
+            </div>
+            <div class="alert-form">
+              <select class="alert-select" id="alert-loc">
+                <option value="">Choose a location…</option>
+                <option>Main Dining Hall</option>
+                <option>Campus Gym</option>
+                <option>Main Library</option>
+                <option>Student Union</option>
+                <option>Science Building</option>
+              </select>
+              <select class="alert-select" id="alert-thresh">
+                <option value="low">Notify when: Quiet (under 30%)</option>
+                <option value="med">Notify when: Moderate (under 60%)</option>
+                <option value="any">Notify when: Any change</option>
+              </select>
+              <button class="alert-btn" onclick="addAlert()">Add Alert</button>
+            </div>
+            <div class="alert-list" id="alert-list"></div>
+          </div>
+
+          <!-- Map placeholder -->
+          <div class="dash-card">
+            <div class="dash-card-header">
+              <span class="dash-card-title">🗺️ Campus Map</span>
+              <span class="dash-card-meta">Coming soon</span>
+            </div>
+            <div style="
+              background: var(--off-white); border: 1px dashed var(--border);
+              border-radius: 12px; padding: 2rem;
+              text-align: center; color: var(--muted); font-size: 0.85rem;
+              line-height: 1.6;
+            ">
+              Interactive campus map with color-coded busyness overlay will be available at launch.
+              <br/><br/>
+              <span style="font-size:2rem;">🏫</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       LANDING PAGE
+  ══════════════════════════════════════════ -->
+  <div id="landing">
+
+    <!-- NAV -->
+    <nav>
+      <a class="nav-logo" href="#">
+        <div class="logo-icon">
+          <svg viewBox="0 0 20 20" fill="none">
+            <circle cx="10" cy="8" r="3" fill="white"/>
+            <path d="M10 2C6.686 2 4 4.686 4 8c0 4.5 6 10 6 10s6-5.5 6-10c0-3.314-2.686-6-6-6z" stroke="white" stroke-width="1.5" fill="none"/>
+            <circle cx="6" cy="15" r="1.5" fill="white" opacity="0.5"/>
+            <circle cx="14" cy="15" r="1.5" fill="white" opacity="0.5"/>
+            <circle cx="10" cy="17" r="1.5" fill="white" opacity="0.7"/>
+          </svg>
+        </div>
+        <span>CrowdTrack</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#problem">Problem</a></li>
+        <li><a href="#how">How It Works</a></li>
+        <li><a href="#value">Features</a></li>
+        <li><a href="#business">Business</a></li>
+        <li><a href="#team">Team</a></li>
+        <li><button class="nav-login-btn" onclick="openModal('loginModal')">Sign In</button></li>
+        <li><a href="#" class="nav-cta" onclick="openModal('waitlistModal'); return false;">Get Notified</a></li>
+      </ul>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-badge"><span class="dot"></span> Launching on Campus Near You</div>
+      <h1>Know <em>before</em> you go.<br>Skip the crowd.</h1>
+      <p>CrowdTrack gives college students real-time busyness data for dining halls, gyms, libraries, and more — powered by your campus ID.</p>
+      <div class="hero-actions">
+        <button class="btn-primary" onclick="openModal('loginModal')">Try the Demo →</button>
+        <a href="#how" class="btn-secondary">See How It Works</a>
+      </div>
+      <div class="hero-visual">
+        <div class="app-mockup">
+          <div class="mockup-topbar">
+            <span class="mockup-title">📍 Campus Locations</span>
+            <span class="mockup-time">Updated just now</span>
+          </div>
+          <div class="location-grid">
+            <div class="location-card">
+              <div class="loc-header"><span class="loc-name">🍽️ Main Dining Hall</span><span class="loc-badge-sm badge-high">Very Busy</span></div>
+              <div class="crowd-bar-bg"><div class="crowd-bar bar-high" style="width:0%" data-target="88"></div></div>
+              <div class="loc-meta">~88 people · 15 min wait</div>
+            </div>
+            <div class="location-card">
+              <div class="loc-header"><span class="loc-name">🏋️ Campus Gym</span><span class="loc-badge-sm badge-med">Moderate</span></div>
+              <div class="crowd-bar-bg"><div class="crowd-bar bar-med" style="width:0%" data-target="52"></div></div>
+              <div class="loc-meta">~41 people · Short wait</div>
+            </div>
+            <div class="location-card">
+              <div class="loc-header"><span class="loc-name">📚 Main Library</span><span class="loc-badge-sm badge-low">Quiet</span></div>
+              <div class="crowd-bar-bg"><div class="crowd-bar bar-low" style="width:0%" data-target="22"></div></div>
+              <div class="loc-meta">~18 people · No wait</div>
+            </div>
+            <div class="location-card">
+              <div class="loc-header"><span class="loc-name">☕ Student Union</span><span class="loc-badge-sm badge-med">Moderate</span></div>
+              <div class="crowd-bar-bg"><div class="crowd-bar bar-med" style="width:0%" data-target="60"></div></div>
+              <div class="loc-meta">~47 people · 5 min wait</div>
+            </div>
+          </div>
+          <div class="tap-row">
+            <span class="tap-pill">✓ ID Tap Verified</span>
+            <span>Data updated via student ID taps</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROBLEM -->
+    <section class="problem" id="problem">
+      <div class="problem-inner">
+        <div class="reveal">
+          <span class="section-label">The Problem</span>
+          <h2 class="section-heading">College schedules are packed. Wasted trips aren't an option.</h2>
+          <p class="section-sub">Students and faculty constantly show up to packed dining halls, overcrowded gyms, and full study areas — with no way to know until they're already there.</p>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="stat-num">73%</div><div class="stat-label">of students report wasting time due to unexpected crowds</div></div>
+            <div class="stat-card"><div class="stat-num">2.4×</div><div class="stat-label">more likely to skip a meal when dining halls look full</div></div>
+            <div class="stat-card"><div class="stat-num">18 min</div><div class="stat-label">average time wasted per unexpected crowded visit</div></div>
+            <div class="stat-card"><div class="stat-num">5,000+</div><div class="stat-label">students per campus who could benefit daily</div></div>
+          </div>
+        </div>
+        <div class="problem-visual reveal">
+          <div class="scenario-card">
+            <div class="scenario-icon icon-red">😤</div>
+            <div>
+              <div class="scenario-title">Without CrowdTrack</div>
+              <div class="scenario-desc">You walk 10 minutes to the dining hall, find a 25-minute line, and have to skip lunch before your next class.</div>
+            </div>
+          </div>
+          <div class="scenario-card">
+            <div class="scenario-icon icon-yellow">📱</div>
+            <div>
+              <div class="scenario-title">Check CrowdTrack first</div>
+              <div class="scenario-desc">You open the app between classes and instantly see the dining hall is at 90% capacity right now.</div>
+            </div>
+          </div>
+          <div class="scenario-card">
+            <div class="scenario-icon icon-green">✅</div>
+            <div>
+              <div class="scenario-title">With CrowdTrack</div>
+              <div class="scenario-desc">You head to the smaller café instead — quiet, quick, and back to studying in 20 minutes. Time saved, stress gone.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="how" id="how">
+      <div class="how-inner">
+        <div class="how-header reveal">
+          <span class="section-label">How It Works</span>
+          <h2 class="section-heading">Simple, accurate, campus-native.</h2>
+          <p class="section-sub" style="margin: 0.8rem auto 0;">CrowdTrack uses existing campus infrastructure to deliver real-time crowd data with zero extra hardware needed.</p>
+        </div>
+        <div class="steps-row">
+          <div class="step-card reveal">
+            <div class="step-num">1</div>
+            <div class="step-title">Students Tap In</div>
+            <div class="step-desc">When students tap their campus ID to enter a dining hall, gym, or library, CrowdTrack passively logs the check-in.</div>
+          </div>
+          <div class="step-card reveal">
+            <div class="step-num">2</div>
+            <div class="step-title">Data is Processed</div>
+            <div class="step-desc">Our system calculates real-time occupancy levels and trends, building accurate busyness scores for each location.</div>
+          </div>
+          <div class="step-card reveal">
+            <div class="step-num">3</div>
+            <div class="step-title">Students Plan Smarter</div>
+            <div class="step-desc">Students open the CrowdTrack app before heading out, see live crowd levels, and choose the best time or place to go.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VALUE PROPS -->
+    <section class="value" id="value">
+      <div class="value-inner">
+        <div class="value-header reveal">
+          <span class="section-label">Features</span>
+          <h2 class="section-heading">Built for every part of your campus day.</h2>
+        </div>
+        <div class="value-grid">
+          <div class="value-card reveal"><div class="value-icon">📊</div><div class="value-title">Real-Time Occupancy</div><div class="value-desc">Live crowd levels across all campus locations, updated every few minutes via ID tap data.</div></div>
+          <div class="value-card reveal"><div class="value-icon">🔔</div><div class="value-title">Smart Alerts</div><div class="value-desc">Set a location and get notified the moment it drops to your preferred busyness threshold.</div></div>
+          <div class="value-card reveal"><div class="value-icon">📈</div><div class="value-title">Peak Time Predictions</div><div class="value-desc">Historical patterns power forecasts so you can plan your week, not just your next hour.</div></div>
+          <div class="value-card reveal"><div class="value-icon">🗺️</div><div class="value-title">Campus Map View</div><div class="value-desc">See your entire campus at a glance — color-coded by busyness level, all in one map.</div></div>
+          <div class="value-card reveal"><div class="value-icon">🎓</div><div class="value-title">Faculty Access</div><div class="value-desc">Professors and staff get the same real-time data to better plan office hours, study sessions, and events.</div></div>
+          <div class="value-card reveal"><div class="value-icon">🔒</div><div class="value-title">Privacy First</div><div class="value-desc">Crowd data is always anonymous and aggregated. Individual movements are never tracked or stored.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BUSINESS MODEL -->
+    <section class="biz" id="business">
+      <div class="biz-inner">
+        <div class="reveal">
+          <span class="section-label">Business Model</span>
+          <h2 class="section-heading">Sustainable, scalable, campus-driven.</h2>
+          <p class="section-sub">CrowdTrack targets a large, consistent user base — college students — with strong daily engagement and clear expansion paths.</p>
+          <div class="revenue-list">
+            <div class="rev-item"><div class="rev-icon">💰</div><div><div class="rev-title">Ad Revenue</div><div class="rev-desc">Targeted, campus-relevant ads served to high-engagement student users daily.</div></div></div>
+            <div class="rev-item"><div class="rev-icon">🤝</div><div><div class="rev-title">University Partnerships</div><div class="rev-desc">Universities license CrowdTrack for facilities management and student satisfaction reporting.</div></div></div>
+            <div class="rev-item"><div class="rev-icon">📉</div><div><div class="rev-title">Analytics Services</div><div class="rev-desc">Campus administrators purchase anonymized traffic insights to optimize staffing and operations.</div></div></div>
+          </div>
+        </div>
+        <div class="scale-card reveal">
+          <span class="section-label">Scalability</span>
+          <h3 class="section-heading">Launch once. Expand everywhere.</h3>
+          <p class="section-sub">Once deployed at one campus, replicating CrowdTrack to new schools is low-cost and high-impact.</p>
+          <div class="scale-steps">
+            <div class="scale-step"><div class="scale-dot"></div><span><strong style="color:white;">Phase 1 —</strong> Pilot launch at a single university campus</span></div>
+            <div class="scale-step"><div class="scale-dot"></div><span><strong style="color:white;">Phase 2 —</strong> Refine based on student feedback and usage data</span></div>
+            <div class="scale-step"><div class="scale-dot"></div><span><strong style="color:white;">Phase 3 —</strong> Expand to 5–10 universities in the region</span></div>
+            <div class="scale-step"><div class="scale-dot"></div><span><strong style="color:white;">Phase 4 —</strong> National rollout with university licensing model</span></div>
+            <div class="scale-step"><div class="scale-dot"></div><span><strong style="color:white;">Phase 5 —</strong> International expansion and platform partnerships</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEAM -->
+    <section class="team" id="team">
+      <div class="team-inner">
+        <div class="team-header reveal">
+          <span class="section-label">The Team</span>
+          <h2 class="section-heading">Built by students, for students.</h2>
+          <p class="section-sub" style="margin: 0.8rem auto 0; max-width: 440px;">We know this problem firsthand — because we've all lived it. CrowdTrack was born from real campus frustrations.</p>
+        </div>
+        <div class="team-grid">
+          <div class="member-card reveal"><div class="member-avatar">OB</div><div class="member-name">Owen Butler</div><div class="member-role">Co-Founder</div></div>
+          <div class="member-card reveal"><div class="member-avatar">TC</div><div class="member-name">Tyler Chan</div><div class="member-role">Co-Founder</div></div>
+          <div class="member-card reveal"><div class="member-avatar">MC</div><div class="member-name">Marko Cvetkovic</div><div class="member-role">Co-Founder</div></div>
+          <div class="member-card reveal"><div class="member-avatar">MC</div><div class="member-name">Mary Cavagnetto</div><div class="member-role">Co-Founder</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-section" id="cta">
+      <span class="section-label">Coming Soon</span>
+      <h2>Ready to reclaim your time?</h2>
+      <p>CrowdTrack is currently in development. Join the waitlist to be the first to know when we launch on your campus.</p>
+      <button class="btn-primary" onclick="openModal('waitlistModal')">Join the Waitlist →</button>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+      <a class="footer-logo" href="#">
+        <div class="logo-icon">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+            <circle cx="10" cy="8" r="3" fill="white"/>
+            <path d="M10 2C6.686 2 4 4.686 4 8c0 4.5 6 10 6 10s6-5.5 6-10c0-3.314-2.686-6-6-6z" stroke="white" stroke-width="1.5" fill="none"/>
+          </svg>
+        </div>
+        CrowdTrack
+      </a>
+      <p>© 2025 CrowdTrack. Rapid Innovation Pitch Project.</p>
+      <p class="footer-team">Butler · Chan · Cvetkovic · Cavagnetto</p>
+    </footer>
+
+  </div><!-- /landing -->
+
+  <script>
+    // ══════════════════════════════════════
+    // MOCK DATA
+    // ══════════════════════════════════════
+    const locations = [
+      { name: 'Main Dining Hall', emoji: '🍽️', base: 72, capacity: 150 },
+      { name: 'Campus Gym',       emoji: '🏋️', base: 45, capacity: 80  },
+      { name: 'Main Library',     emoji: '📚', base: 30, capacity: 200 },
+      { name: 'Student Union',    emoji: '☕', base: 55, capacity: 120 },
+      { name: 'Science Building', emoji: '🔬', base: 40, capacity: 100 },
+    ];
+
+    // Simulate varying occupancy
+    function randVariation(base) {
+      const delta = (Math.random() - 0.5) * 14;
+      return Math.max(5, Math.min(98, Math.round(base + delta)));
+    }
+
+    let currentData = locations.map(l => ({ ...l, pct: randVariation(l.base) }));
+
+    function updateData() {
+      currentData = currentData.map(l => ({
+        ...l, pct: randVariation(l.base)
+      }));
+      renderDashboard();
+    }
+
+    function getBadge(pct) {
+      if (pct >= 70) return { cls: 'badge-high', label: 'Very Busy', bar: 'bar-high' };
+      if (pct >= 40) return { cls: 'badge-med',  label: 'Moderate',  bar: 'bar-med'  };
+      return              { cls: 'badge-low',  label: 'Quiet',     bar: 'bar-low'  };
+    }
+
+    function getWait(pct) {
+      if (pct >= 80) return '15–20 min wait';
+      if (pct >= 60) return '5–10 min wait';
+      if (pct >= 40) return '~5 min wait';
+      return 'No wait';
+    }
+
+    // ══════════════════════════════════════
+    // MODAL LOGIC
+    // ══════════════════════════════════════
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+    // Close on overlay click
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', e => {
+        if (e.target === overlay) overlay.classList.remove('open');
+      });
+    });
+
+    // ══════════════════════════════════════
+    // WAITLIST FORM
+    // ══════════════════════════════════════
+    function submitWaitlist() {
+      const name   = document.getElementById('wl-name');
+      const email  = document.getElementById('wl-email');
+      const school = document.getElementById('wl-school');
+      let valid = true;
+
+      [name, email, school].forEach(el => el.classList.remove('error'));
+      ['wl-name-err','wl-email-err','wl-school-err'].forEach(id => {
+        document.getElementById(id).classList.remove('show');
+      });
+
+      if (!name.value.trim()) { name.classList.add('error'); document.getElementById('wl-name-err').classList.add('show'); valid = false; }
+      if (!email.value.includes('@') || !email.value.includes('.')) { email.classList.add('error'); document.getElementById('wl-email-err').classList.add('show'); valid = false; }
+      if (!school.value.trim()) { school.classList.add('error'); document.getElementById('wl-school-err').classList.add('show'); valid = false; }
+
+      if (!valid) return;
+
+      // Submit to Google Forms
+      // ⚠️ REPLACE the URL below with your actual Google Form prefilled URL
+      // Format: https://docs.google.com/forms/d/e/YOUR_FORM_ID/formResponse?entry.XXXXX=EMAIL&entry.YYYYY=NAME&entry.ZZZZZ=SCHOOL
+      const GOOGLE_FORM_ACTION = 'YOUR_GOOGLE_FORM_ACTION_URL_HERE';
+
+      if (GOOGLE_FORM_ACTION !== 'YOUR_GOOGLE_FORM_ACTION_URL_HERE') {
+        // Submit silently via fetch (no page redirect)
+        const params = new URLSearchParams();
+        // Replace entry IDs with your actual Google Form field IDs
+        params.append('entry.NAME_FIELD_ID', name.value.trim());
+        params.append('entry.EMAIL_FIELD_ID', email.value.trim());
+        params.append('entry.SCHOOL_FIELD_ID', school.value.trim());
+        fetch(GOOGLE_FORM_ACTION, { method: 'POST', mode: 'no-cors', body: params });
+      }
+
+      document.getElementById('waitlistForm').style.display = 'none';
+      document.getElementById('waitlistSuccess').classList.add('show');
+    }
+
+    // ══════════════════════════════════════
+    // LOGIN (DEMO)
+    // ══════════════════════════════════════
+    function submitLogin() {
+      const email = document.getElementById('login-email');
+      const sid   = document.getElementById('login-id');
+      let valid = true;
+
+      [email, sid].forEach(el => el.classList.remove('error'));
+      ['login-email-err','login-id-err'].forEach(id => document.getElementById(id).classList.remove('show'));
+
+      if (!email.value.includes('@')) {
+        email.classList.add('error');
+        document.getElementById('login-email-err').classList.add('show');
+        valid = false;
+      }
+      if (!/^\d{4,8}$/.test(sid.value.trim())) {
+        sid.classList.add('error');
+        document.getElementById('login-id-err').classList.add('show');
+        valid = false;
+      }
+      if (!valid) return;
+
+      // Extract first name from email
+      const firstName = email.value.split('@')[0].split('.')[0];
+      const displayName = firstName.charAt(0).toUpperCase() + firstName.slice(1);
+      document.getElementById('dash-user-name').textContent = displayName;
+
+      closeModal('loginModal');
+      document.getElementById('landing').style.display = 'none';
+      document.getElementById('dashboard').classList.add('active');
+      window.scrollTo(0, 0);
+
+      // Init dashboard
+      renderDashboard();
+      renderPrediction();
+      setInterval(updateData, 30000); // refresh every 30s
+    }
+
+    function logout() {
+      document.getElementById('dashboard').classList.remove('active');
+      document.getElementById('landing').style.display = 'block';
+      window.scrollTo(0, 0);
+    }
+
+    // ══════════════════════════════════════
+    // DASHBOARD RENDER
+    // ══════════════════════════════════════
+    function renderDashboard() {
+      const now = new Date();
+      document.getElementById('dash-updated').textContent =
+        `Updated ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+
+      // Summary stats
+      const avg = Math.round(currentData.reduce((s,l) => s + l.pct, 0) / currentData.length);
+      document.getElementById('dash-avg').textContent = avg + '%';
+
+      const sorted = [...currentData].sort((a,b) => a.pct - b.pct);
+      document.getElementById('dash-quiet').textContent = sorted[0].emoji + ' ' + sorted[0].name.split(' ')[0] + ' ' + sorted[0].name.split(' ')[1];
+      document.getElementById('dash-quiet-pct').textContent = sorted[0].pct + '% occupancy';
+      document.getElementById('dash-busy').textContent = sorted[sorted.length-1].emoji + ' ' + sorted[sorted.length-1].name.split(' ')[0] + ' ' + sorted[sorted.length-1].name.split(' ')[1];
+      document.getElementById('dash-busy-pct').textContent = sorted[sorted.length-1].pct + '% occupancy';
+
+      // Location list
+      const container = document.getElementById('dash-locations');
+      container.innerHTML = currentData.map((loc, i) => {
+        const b = getBadge(loc.pct);
+        const ppl = Math.round(loc.pct / 100 * loc.capacity);
+        return `
+          <div class="loc-row">
+            <span class="loc-emoji">${loc.emoji}</span>
+            <div class="loc-info">
+              <div class="loc-info-name">${loc.name}</div>
+              <div class="loc-info-sub">~${ppl} people · ${getWait(loc.pct)}</div>
+            </div>
+            <div class="loc-bar-wrap">
+              <div class="loc-bar-label"><span>${loc.pct}% full</span></div>
+              <div class="loc-bar-bg">
+                <div class="loc-bar ${b.bar}" style="width:${loc.pct}%"></div>
+              </div>
+            </div>
+            <span class="loc-badge ${b.cls}">${b.label}</span>
+          </div>`;
+      }).join('');
+    }
+
+    // ══════════════════════════════════════
+    // PREDICTION CHART
+    // ══════════════════════════════════════
+    const peakProfiles = [
+      [15,20,35,55,45,38,75,88,72,65,80,85,60,40,35,30,28,25], // Dining
+      [10,10,12,15,18,22,35,48,52,55,60,58,50,42,38,32,28,20], // Gym
+      [25,28,30,32,35,40,45,50,55,60,62,58,52,48,45,42,38,32], // Library
+      [20,22,25,30,35,42,55,65,60,55,50,48,45,42,38,35,30,25], // Union
+      [10,12,15,18,22,30,45,55,60,65,62,58,52,48,40,35,28,20], // Science
+    ];
+    const hours = ['6a','7a','8a','9a','10a','11a','12p','1p','2p','3p','4p','5p','6p','7p','8p','9p','10p','11p'];
+
+    function renderPrediction() {
+      const idx = parseInt(document.getElementById('pred-location').value);
+      const profile = peakProfiles[idx];
+      const currentHour = new Date().getHours();
+      const hourIdx = Math.max(0, Math.min(17, currentHour - 6));
+
+      const container = document.getElementById('pred-bars');
+      container.innerHTML = profile.map((val, i) => {
+        const b = getBadge(val);
+        const isNow = i === hourIdx;
+        return `
+          <div class="pred-bar-wrap">
+            <div class="pred-bar ${b.bar}" style="height:${val * 0.8}px; opacity:${isNow ? 1 : 0.55}; ${isNow ? 'outline: 2px solid var(--teal); outline-offset:1px;' : ''}"></div>
+            <span class="${isNow ? 'pred-now' : 'pred-label'}">${hours[i]}</span>
+          </div>`;
+      }).join('');
+    }
+
+    // ══════════════════════════════════════
+    // ALERTS
+    // ══════════════════════════════════════
+    let alertList = [];
+
+    function addAlert() {
+      const loc = document.getElementById('alert-loc').value;
+      const thresh = document.getElementById('alert-thresh');
+      if (!loc) return;
+
+      const label = thresh.options[thresh.selectedIndex].text.replace('Notify when: ', '');
+      alertList.push({ loc, label, id: Date.now() });
+      document.getElementById('alert-loc').value = '';
+      renderAlerts();
+    }
+
+    function removeAlert(id) {
+      alertList = alertList.filter(a => a.id !== id);
+      renderAlerts();
+    }
+
+    function renderAlerts() {
+      document.getElementById('dash-alert-count').textContent = alertList.length;
+      document.getElementById('alert-list').innerHTML = alertList.map(a => `
+        <div class="alert-item">
+          <div class="alert-item-left">
+            <div class="alert-dot"></div>
+            <span><strong>${a.loc}</strong> — ${a.label}</span>
+          </div>
+          <button class="alert-remove" onclick="removeAlert(${a.id})">✕</button>
+        </div>`).join('');
+    }
+
+    // ══════════════════════════════════════
+    // SCROLL REVEAL (landing page)
+    // ══════════════════════════════════════
+    const reveals = document.querySelectorAll('.reveal');
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach((e, i) => {
+        if (e.isIntersecting) setTimeout(() => e.target.classList.add('visible'), i * 80);
+      });
+    }, { threshold: 0.12 });
+    reveals.forEach(el => obs.observe(el));
+
+    // Animate hero crowd bars
+    setTimeout(() => {
+      document.querySelectorAll('.crowd-bar[data-target]').forEach(bar => {
+        bar.style.width = bar.dataset.target + '%';
+      });
+    }, 600);
+  </script>
+</body>
+</html>
